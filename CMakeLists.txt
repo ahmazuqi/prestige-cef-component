@@ -32,7 +32,8 @@ add_library(cef-component SHARED
 )
 
 target_include_directories(cef-component PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"   # exposes Server/Components/CEF/cef.hpp
+    "${CMAKE_CURRENT_SOURCE_DIR}/sdk-patch"     # provides <amx/amx.h> shim (pawn.hpp)
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"       # exposes Server/Components/CEF/cef.hpp
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
