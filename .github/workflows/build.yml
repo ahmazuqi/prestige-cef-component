@@ -19,7 +19,6 @@ jobs:
         uses: lukka/get-cmake@latest
         with:
           cmakeVersion: 3.29.6
-          ninjaVersion: 1.11.1.g95.22181
 
       - name: Clone open.mp SDK
         run: git clone --recursive https://github.com/openmultiplayer/open.mp-sdk open.mp-sdk
@@ -46,7 +45,6 @@ jobs:
         uses: lukka/get-cmake@latest
         with:
           cmakeVersion: 3.29.6
-          ninjaVersion: 1.11.1.g95.22181
 
       - name: Clone open.mp SDK
         run: git clone --recursive https://github.com/openmultiplayer/open.mp-sdk open.mp-sdk
