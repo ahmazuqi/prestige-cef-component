@@ -12,8 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y g++ git
+      - name: Install deps (32-bit cross)
+        run: sudo apt-get update && sudo apt-get install -y g++ git g++-multilib gcc-multilib
 
       - name: Setup CMake 3.29 + Ninja
         uses: lukka/get-cmake@latest
@@ -23,11 +23,22 @@ jobs:
       - name: Clone open.mp SDK
         run: git clone --recursive https://github.com/openmultiplayer/open.mp-sdk open.mp-sdk
 
-      - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOMP_SDK_DIR=${{ github.workspace }}/open.mp-sdk
+      - name: Configure (i686)
+        run: cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DOMP_SDK_DIR=${{ github.workspace }}/open.mp-sdk
+          -DCMAKE_SYSTEM_PROCESSOR=i686
+          -DCMAKE_C_FLAGS="-m32"
+          -DCMAKE_CXX_FLAGS="-m32"
+          -DCMAKE_EXE_LINKER_FLAGS="-m32"
+          -DCMAKE_SHARED_LINKER_FLAGS="-m32"
+          -DCMAKE_SIZEOF_VOID_P=4
 
       - name: Build
         run: cmake --build build --config Release
+
+      - name: Verify ELF class
+        run: file build/cef-component.so
 
       - name: Upload .so
         uses: actions/upload-artifact@v4
