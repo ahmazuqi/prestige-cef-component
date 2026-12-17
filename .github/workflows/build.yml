@@ -1,0 +1,60 @@
+name: Build CEF Component
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    name: Linux x86_64
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Clone open.mp SDK
+        run: git clone --recursive https://github.com/openmultiplayer/open.mp-sdk open.mp-sdk
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOMP_SDK_DIR=${{ github.workspace }}/open.mp-sdk
+
+      - name: Build
+        run: cmake --build build --config Release -j$(nproc)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cef-component-linux
+          path: build/cef-component.so
+
+  build-windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Clone open.mp SDK
+        run: git clone --recursive https://github.com/openmultiplayer/open.mp-sdk open.mp-sdk
+
+      - name: Configure
+        run: |
+          cmake -S . -B build `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DOMP_SDK_DIR="${{ github.workspace }}/open.mp-sdk"
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cef-component-windows
+          path: build/Release/cef-component.dll
