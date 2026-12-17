@@ -35,6 +35,8 @@ void CefComponent::onLoad(ICore* core)
 
 void CefComponent::onInit(IComponentList* components)
 {
+    m_components = components;
+
     for (INetwork* net : m_core->getNetworks())
     {
         net->getPerPacketInEventDispatcher().addEventHandler(&m_pktHandler, m_packetId);
@@ -43,24 +45,25 @@ void CefComponent::onInit(IComponentList* components)
     m_core->getPlayers().getPlayerConnectDispatcher().addEventHandler(this);
     m_core->logLn(LogLevel::Message, "[CEF] Packet handler on ID %d.", (int)m_packetId);
 
-    if (components)
-    {
-        IPawnComponent* pawn = components->queryComponent<IPawnComponent>();
-        if (pawn)
-        {
-            registerCefPawnBindings(*pawn, *this);
-            m_core->logLn(LogLevel::Message, "[CEF] Pawn natives registered.");
-        }
-        else
-        {
-            m_core->logLn(LogLevel::Warning, "[CEF] IPawnComponent not found – Pawn natives unavailable.");
-        }
-    }
+    ensurePawnWiring();
 }
 
 void CefComponent::onReady()
 {
     m_core->logLn(LogLevel::Message, "[CEF] Ready.");
+    ensurePawnWiring();
+}
+
+void CefComponent::ensurePawnWiring()
+{
+    if (m_pawnWired || !m_components) return;
+
+    IPawnComponent* pawn = m_components->queryComponent<IPawnComponent>();
+    if (!pawn) return;
+
+    registerCefPawnBindings(*pawn, *this);
+    m_pawnWired = true;
+    m_core->logLn(LogLevel::Message, "[CEF] Pawn natives registered.");
 }
 
 void CefComponent::onPlayerConnect(IPlayer& player)
@@ -86,13 +89,16 @@ void CefComponent::writeHeader(PacketBuilder& pb, CefRpcId rpc, uint16_t browser
 
 void CefComponent::send(IPlayer& player, PacketBuilder& pb)
 {
-    player.sendPacket(pb.span(), OrderingChannel_Reliable);
+    // open.mp sendPacket expects the span length in BITS (see INetwork docs).
+    const size_t bits = pb.bits();
+    player.sendPacket(Span<uint8_t>(pb.data(), bits), OrderingChannel_Reliable);
 }
 
 void CefComponent::broadcast(PacketBuilder& pb)
 {
+    const size_t bits = pb.bits();
     for (INetwork* net : m_core->getNetworks())
-        net->broadcastPacket(pb.span(), OrderingChannel_Reliable);
+        net->broadcastPacket(Span<uint8_t>(pb.data(), bits), OrderingChannel_Reliable);
 }
 
 // ===========================================================================

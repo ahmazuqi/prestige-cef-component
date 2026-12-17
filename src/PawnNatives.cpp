@@ -254,16 +254,17 @@ static CefPawnEventHandler* sPawnEvtHandler = nullptr;
 
 void registerCefPawnBindings(IPawnComponent& pawn, ICefComponent& cef)
 {
-    // Register natives on already-loaded scripts (filterscripts loaded before component)
+    // Register natives on already-loaded scripts (covers main script however early it loaded)
     if (pawn.mainScript())
         pawn.mainScript()->Register(sCefNatives, -1);
     for (IPawnScript* s : pawn.sideScripts())
         if (s) s->Register(sCefNatives, -1);
 
-    // Register load handler for future scripts
-    pawn.getEventDispatcher().addEventHandler(&sPawnLoadHandler);
-
-    // Register CEF event handler to fire Pawn callbacks
-    sPawnEvtHandler = new CefPawnEventHandler(pawn);
-    cef.getEventDispatcher().addEventHandler(sPawnEvtHandler);
+    // One-time wiring: future-script handler + CEF event dispatcher handler
+    if (!sPawnEvtHandler)
+    {
+        pawn.getEventDispatcher().addEventHandler(&sPawnLoadHandler);
+        sPawnEvtHandler = new CefPawnEventHandler(pawn);
+        cef.getEventDispatcher().addEventHandler(sPawnEvtHandler);
+    }
 }

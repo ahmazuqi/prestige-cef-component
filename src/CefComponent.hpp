@@ -21,6 +21,8 @@
 #include <cstdio>
 #include <cstdarg>
 
+struct IComponentList;
+
 // ---------------------------------------------------------------------------
 // Raw packet builder – little-endian
 
@@ -62,6 +64,10 @@ public:
     }
 
     Span<uint8_t> span() { return Span<uint8_t>(buf_.data(), buf_.size()); }
+
+    uint8_t* data()             { return buf_.data(); }
+    size_t   bytes() const      { return buf_.size(); }
+    size_t   bits()  const      { return buf_.size() * 8; }
 
 private:
     std::vector<uint8_t> buf_;
@@ -157,8 +163,7 @@ public:
 
     void onLoad(ICore* core)                         override;
     void onInit(IComponentList* components)           override;
-    void onReady()                                   override;
-    void onFree(IComponent*)                         override {}
+    void onReady()                                   override;    void onFree(IComponent*)                         override {}
     void free()                                      override { delete this; }
     void reset()                                     override {}
 
@@ -187,6 +192,9 @@ public:
 
     ICore* getCore() const { return m_core; }
 
+    /// Wire Pawn natives/callbacks once Pawn component is reachable (onInit + onReady retry)
+    void ensurePawnWiring();
+
     // NetworkEventHandler
     void onPeerConnect(IPlayer& peer) override {}
 
@@ -207,8 +215,10 @@ private:
     void writeHeader  (PacketBuilder& pb, CefRpcId rpc, uint16_t browserId);
 
     ICore*                              m_core     = nullptr;
+    IComponentList*                     m_components = nullptr;
     uint8_t                             m_packetId = 252;
     Impl::DefaultEventDispatcher<CefEventHandler> m_dispatcher;
     std::unordered_set<int>                        m_mobile;
     CefPacketHandler                    m_pktHandler { *this };
+    bool                                m_pawnWired = false;
 };
